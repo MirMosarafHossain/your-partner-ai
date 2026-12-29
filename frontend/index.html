@@ -2531,6 +2531,132 @@
     background: #f1f5f9 !important;
   }
 </style>
+
+<style id="ypaiChatGPTMessageStyle">
+  /* ===== User Message: Clean right-aligned rounded pill ===== */
+  #chatBox .msg.user {
+    background: rgba(244, 244, 245, 0.96) !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    border-radius: 22px !important;
+    padding: 10px 18px !important;
+    margin: 14px 0 14px auto !important;
+    max-width: 78% !important;
+    width: fit-content !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+    line-height: 1.55 !important;
+    font-size: 15px !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+  #chatBox .msg.user .msg-role,
+  #chatBox .msg.user strong:first-child {
+    color: #475569 !important;
+  }
+
+  /* ===== AI Reply: Clean borderless ChatGPT-style prose ===== */
+  #chatBox .msg.ai {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    color: #0f172a !important;
+    border: none !important;
+    border-radius: 16px !important;
+    padding: 12px 16px !important;
+    margin: 12px auto 18px 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    line-height: 1.65 !important;
+    font-size: 15px !important;
+    box-sizing: border-box !important;
+  }
+  #chatBox .msg.ai p {
+    margin: 0 0 10px 0 !important;
+  }
+  #chatBox .msg.ai p:last-child {
+    margin-bottom: 0 !important;
+  }
+
+  /* ===== Inline code ===== */
+  #chatBox code:not(pre code) {
+    background: rgba(15, 23, 42, 0.08) !important;
+    color: #0f172a !important;
+    padding: 2px 6px !important;
+    border-radius: 6px !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 0.88em !important;
+  }
+
+  /* ===== ChatGPT Dark Code Block Card ===== */
+  .ypai-code-card {
+    background: #0d1117 !important;
+    color: #e6edf3 !important;
+    border-radius: 12px !important;
+    margin: 12px 0 !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16) !important;
+  }
+  .ypai-code-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    background: #1f242c !important;
+    color: #c9d1d9 !important;
+    padding: 8px 14px !important;
+    font-size: 12px !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+  }
+  .ypai-code-lang {
+    text-transform: lowercase !important;
+    letter-spacing: 0.02em !important;
+    font-weight: 500 !important;
+  }
+  .ypai-code-copy {
+    background: transparent !important;
+    color: #e6edf3 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 6px !important;
+    padding: 3px 10px !important;
+    font-size: 11.5px !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease !important;
+  }
+  .ypai-code-copy:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+  }
+  .ypai-code-card pre,
+  #chatBox pre {
+    background: #0d1117 !important;
+    color: #e6edf3 !important;
+    margin: 0 !important;
+    padding: 14px 16px !important;
+    overflow-x: auto !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+  #chatBox pre code {
+    background: transparent !important;
+    color: inherit !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: inherit !important;
+  }
+
+  /* Subtle action bar under AI replies */
+  #chatBox .msg.ai .msg-actions {
+    opacity: 0.72 !important;
+    margin-top: 8px !important;
+    transition: opacity 0.15s ease !important;
+  }
+  #chatBox .msg.ai:hover .msg-actions {
+    opacity: 1 !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -3585,6 +3711,69 @@
     document.addEventListener('DOMContentLoaded', start);
   } else {
     start();
+  }
+})();
+</script>
+
+<script id="ypaiChatGPTCodeBlockJs">
+(function() {
+  function upgradePreBlocks(root) {
+    if (!root) return;
+    var pres = root.querySelectorAll('pre');
+    pres.forEach(function(pre) {
+      if (pre.parentElement && pre.parentElement.classList.contains('ypai-code-card')) return;
+      var codeEl = pre.querySelector('code');
+      var lang = 'code';
+      if (codeEl && codeEl.className) {
+        var m = codeEl.className.match(/language-([a-zA-Z0-9_+-]+)/);
+        if (m) lang = m[1];
+      }
+      var card = document.createElement('div');
+      card.className = 'ypai-code-card';
+
+      var head = document.createElement('div');
+      head.className = 'ypai-code-head';
+
+      var langSpan = document.createElement('span');
+      langSpan.className = 'ypai-code-lang';
+      langSpan.textContent = lang;
+
+      var copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'ypai-code-copy';
+      copyBtn.textContent = 'Copy code';
+      copyBtn.addEventListener('click', function() {
+        var txt = (codeEl ? codeEl.textContent : pre.textContent) || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function() {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function() { copyBtn.textContent = 'Copy code'; }, 1500);
+          });
+        }
+      });
+
+      head.appendChild(langSpan);
+      head.appendChild(copyBtn);
+      pre.parentNode.insertBefore(card, pre);
+      card.appendChild(head);
+      card.appendChild(pre);
+    });
+  }
+
+  function init() {
+    var box = document.getElementById('chatBox');
+    if (!box) return;
+    upgradePreBlocks(box);
+    var obs = new MutationObserver(function() {
+      upgradePreBlocks(box);
+    });
+    obs.observe(box, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
 </script>
