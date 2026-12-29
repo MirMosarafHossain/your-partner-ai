@@ -2474,7 +2474,7 @@
                 <button type="button" class="plus-item" onclick="closePlusMenu();selectTool('timer', '⏱️ Focus Timer')"><span class="plus-ico">⏱️</span><span class="plus-txt"><strong>Focus Timer (25m)</strong><span>Pomodoro study &amp; work session</span></span></button>
               </div>
               <button type="button" class="btn-plus" title="Tools &amp; attachments" onclick="togglePlusMenu()">+</button>
-              <input class="composer-input" id="userInput" placeholder="Write anything in your language..." oninput="updateComposerButtons()" onkeydown="if(event.key==='Enter') sendMsg()" />
+              <textarea class="composer-input" id="userInput" rows="1" placeholder="Write anything in your language..." oninput="updateComposerButtons();autoGrowComposer(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
               <button type="button" class="btn-think-pill" id="thinkQuickBtn" onclick="toggleThinkTool()">🧠 Think</button>
               <button type="button" class="btn-mic-icon" id="micBtn" title="Speak to type" onclick="startVoiceDictation()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
               <button type="button" class="btn-send-mini" id="t_send_btn" onclick="sendMsg()">Send</button>
@@ -7821,6 +7821,11 @@
       return map[langCode] || 'en-IN';
     }
     let _dictActive = false, _dictStream = null, _dictCtx = null, _dictRaf = 0, _dictBaseText = '', _dictMR = null, _dictChunks = [], _dictWaveHist = [], _dictLiveSR = null, _dictLiveFinal = '';
+    function autoGrowComposer(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(160, el.scrollHeight) + 'px';
+    }
     function _ensureDictV2Row() {
       let row = document.getElementById('dictTimelineRow');
       if (row) {
@@ -7890,6 +7895,7 @@
           if (inp && finalTxt) {
             inp.value = [_dictBaseText, finalTxt].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
             updateComposerButtons();
+            autoGrowComposer(inp);
           }
           _cleanupDictUI();
           if (autoSend && inp && inp.value.trim()) sendMsg();
@@ -7979,33 +7985,8 @@
         };
         _dictRaf = requestAnimationFrame(draw);
       } catch (e) {}
+      // 2) Multi-language EN+BN+HI handled cleanly by Groq Whisper (no EN-only browser lock)
 
-      // 2) Live streaming interim text preview while speaking (keeps existing text!)
-      try {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SR) {
-          const sr = new SR();
-          _dictLiveSR = sr;
-          sr.continuous = true;
-          sr.interimResults = true;
-          sr.lang = '';
-          sr.onresult = (ev) => {
-            let interim = '';
-            for (let i = ev.resultIndex; i < ev.results.length; i++) {
-              const t = ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) _dictLiveFinal += (_dictLiveFinal ? ' ' : '') + t;
-              else interim += t;
-            }
-            const cur = [_dictBaseText, _dictLiveFinal, interim].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-            if (cur && inp) {
-              pill.classList.remove('empty-dict');
-              inp.value = cur;
-            }
-          };
-          sr.onerror = () => {};
-          sr.start();
-        }
-      } catch (e) {}
 
       // 3) Record real audio for Groq Whisper auto-detect final accuracy (BN / EN / HI / mixed)
       try {
@@ -8486,6 +8467,7 @@
       const files = pendingAttachments.slice();
       if (!text && !files.length) return;
       inp.value = '';
+      if (typeof autoGrowComposer === 'function') autoGrowComposer(inp);
       state.draftText = '';
       pendingAttachments = [];
       renderAttachPreview();
