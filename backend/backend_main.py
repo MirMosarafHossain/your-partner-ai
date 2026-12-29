@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
@@ -264,3 +264,24 @@ async def chat_proxy(body: ChatRequest, user: Dict[str, Any] = Depends(get_curre
         detail="All configured AI providers are temporarily unavailable or cooling down.",
         headers={"Retry-After": "60"},
     )
+
+@app.post("/api/transcribe")
+async def transcribe_audio(file: UploadFile = File(...)):
+    """Auto-detects Bengali, English, Hindi & mixed speech via Groq Whisper (no forced lang)."""
+    if not GROQ_API_KEY:
+        raise HTTPException(status_code=503, detail="GROQ_API_KEY not configured on server.")
+    audio_bytes = await file.read()
+    if not audio_bytes or len(audio_bytes) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Audio file empty or too large (max 15 MB).")
+    filename = file.filename or "voice.webm"
+    mime = file.content_type or "audio/webm"
+    async with httpx.AsyncClient(timeout=45.0) as client:
+        r = await client.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            data={"model": "whisper-large-v3-turbo", "response_format": "json"},
+            files={"file": (filename, audio_bytes, mime)},
+        )
+        if r.status_code != 200:
+            raise HTTPException(status_code=r.status_code, detail=r.text[:300])
+        return {"text": r.json().get("text", "").strip()}

@@ -7014,14 +7014,24 @@
           @media print{body{padding:10px;}}
       
     /* === LIVE DICTATION WAVEFORM & GENERATED IMAGE CARD === */
-    .dict-wave-wrap{display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;margin-right:4px;flex-shrink:0;}
-    .dict-wave-wrap.active{display:flex;}
-    .dict-wave-bars{display:flex;align-items:center;gap:2px;height:22px;width:96px;overflow:hidden;justify-content:center;}
-    .dict-wave-bar{width:2.5px;min-height:3px;height:3px;border-radius:99px;background:#2563eb;transition:height 0.06s ease;}
-    .dict-lang-pill{border:none;background:#e0e7ff;color:#1d4ed8;font-size:0.7rem;font-weight:700;padding:2px 6px;border-radius:99px;cursor:pointer;line-height:1.3;}
-    .dict-act-btn{border:none;width:22px;height:22px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;}
-    .dict-act-btn.ok{background:#2563eb;color:#fff;}
-    .dict-act-btn.cancel{background:#e2e8f0;color:#334155;}
+    .dict-row{display:none;align-items:center;gap:10px;width:100%;padding:6px 4px;box-sizing:border-box;}
+    .dict-row.active{display:flex;}
+    .dict-circle-btn{width:32px;height:32px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#0f172a;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background 0.15s;}
+    .dict-circle-btn:hover{background:#f1f5f9;}
+    .dict-circle-btn.stop{background:#0f172a;color:#fff;border-color:#0f172a;}
+    .dict-circle-btn.stop:hover{background:#1e293b;}
+    .dict-canvas-wrap{flex:1;min-width:0;height:32px;display:flex;align-items:center;overflow:hidden;}
+    .dict-canvas-wrap canvas{width:100%;height:32px;display:block;}
+    .dict-status-txt{font-size:0.78rem;color:#64748b;padding:0 6px;white-space:nowrap;}
+    .composer-pill.dictating{flex-wrap:wrap;}
+    .composer-pill.dictating.empty-dict #userInput,
+    .composer-pill.dictating.empty-dict .btn-plus,
+    .composer-pill.dictating.empty-dict #thinkQuickBtn,
+    .composer-pill.dictating.empty-dict #micBtn{display:none !important;}
+    .composer-pill.dictating:not(.empty-dict) #userInput{flex:1 1 100%;min-height:36px;padding:6px 10px;}
+    .composer-pill.dictating:not(.empty-dict) #thinkQuickBtn,
+    .composer-pill.dictating:not(.empty-dict) #micBtn,
+    .composer-pill.dictating:not(.empty-dict) .btn-plus{display:none !important;}
     .gen-img-card{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;background:#f8fafc;max-width:420px;}
     .gen-img-card img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover;background:#e2e8f0;}
     .gen-img-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;font-size:0.78rem;color:#475569;border-top:1px solid #e2e8f0;background:#fff;}
@@ -7715,111 +7725,170 @@
       const map = { en:'en-IN', bn:'bn-IN', hi:'hi-IN', ta:'ta-IN', te:'te-IN', mr:'mr-IN', gu:'gu-IN', kn:'kn-IN', ml:'ml-IN', pa:'pa-IN', or:'or-IN', ur:'ur-PK', ru:'ru-RU', es:'es-ES', fr:'fr-FR', de:'de-DE', ar:'ar-SA', ja:'ja-JP', ko:'ko-KR', zh:'zh-CN' };
       return map[langCode] || 'en-IN';
     }
-    let _dictRec = null, _dictActive = false, _dictStream = null, _dictCtx = null, _dictRaf = 0, _dictLangMode = 'bn-IN', _dictBaseText = '';
-    function _ensureDictWaveUI() {
-      let wrap = document.getElementById('dictWaveWrap');
-      if (wrap) return wrap;
-      const mic = document.getElementById('micBtn');
-      if (!mic || !mic.parentNode) return null;
-      wrap = document.createElement('div');
-      wrap.id = 'dictWaveWrap';
-      wrap.className = 'dict-wave-wrap';
-      let bars = '';
-      for (let i = 0; i < 24; i++) bars += '<span class="dict-wave-bar"></span>';
-      wrap.innerHTML = `<button type="button" class="dict-lang-pill" id="dictLangBtn" title="Switch BN / EN" onclick="toggleDictLang()">BN</button><div class="dict-wave-bars" id="dictWaveBars">${bars}</div><button type="button" class="dict-act-btn cancel" title="Cancel" onclick="stopVoiceDictation(true)">x</button><button type="button" class="dict-act-btn ok" title="Done" onclick="stopVoiceDictation(false)">OK</button>`;
-      mic.parentNode.insertBefore(wrap, mic);
-      return wrap;
+    let _dictActive = false, _dictStream = null, _dictCtx = null, _dictRaf = 0, _dictBaseText = '', _dictMR = null, _dictChunks = [], _dictWaveHist = [];
+    function _ensureDictRow() {
+      let row = document.getElementById('dictTimelineRow');
+      if (row) return row;
+      const pill = document.querySelector('.composer-pill');
+      if (!pill) return null;
+      row = document.createElement('div');
+      row.id = 'dictTimelineRow';
+      row.className = 'dict-row';
+      row.innerHTML = `<button type="button" class="dict-circle-btn" title="Cancel" onclick="stopVoiceDictation(true)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button><div class="dict-canvas-wrap"><canvas id="dictWaveCanvas" width="600" height="32"></canvas></div><span class="dict-status-txt" id="dictStatusTxt"></span><button type="button" class="dict-circle-btn stop" title="Stop & Transcribe" onclick="stopVoiceDictation(false)"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg></button>`;
+      pill.appendChild(row);
+      return row;
     }
-    function toggleDictLang() {
-      _dictLangMode = (_dictLangMode === 'bn-IN') ? 'en-IN' : 'bn-IN';
-      const b = document.getElementById('dictLangBtn');
-      if (b) b.textContent = (_dictLangMode === 'bn-IN') ? 'BN' : 'EN';
-      showToast('Dictation language: ' + (_dictLangMode === 'bn-IN' ? 'Bangla (bn-IN)' : 'English (en-IN)'));
-      if (_dictActive) {
-        stopVoiceDictation(false);
-        setTimeout(() => startVoiceDictation(), 150);
-      }
-    }
-    function stopVoiceDictation(revertText) {
+    function _cleanupDictUI() {
       _dictActive = false;
       if (_dictRaf) { cancelAnimationFrame(_dictRaf); _dictRaf = 0; }
-      if (_dictRec) { try { _dictRec.stop(); } catch (e) {} _dictRec = null; }
       if (_dictStream) { _dictStream.getTracks().forEach(t => t.stop()); _dictStream = null; }
       if (_dictCtx) { try { _dictCtx.close(); } catch (e) {} _dictCtx = null; }
-      const wrap = document.getElementById('dictWaveWrap');
-      if (wrap) wrap.classList.remove('active');
+      const pill = document.querySelector('.composer-pill');
+      if (pill) pill.classList.remove('dictating', 'empty-dict');
+      const row = document.getElementById('dictTimelineRow');
+      if (row) row.classList.remove('active');
       const btn = document.getElementById('micBtn');
       if (btn) btn.classList.remove('recording');
-      if (revertText) {
+      const st = document.getElementById('dictStatusTxt');
+      if (st) st.textContent = '';
+    }
+    async function _transcribeWithWhisper(blob) {
+      const apiBase = window.YPAI_BACKEND_URL || 'https://your-partner-ai.onrender.com';
+      const fd = new FormData();
+      const ext = (blob.type && blob.type.includes('mp4')) ? 'voice.mp4' : 'voice.webm';
+      fd.append('file', blob, ext);
+      const r = await fetch(apiBase + '/api/transcribe', { method: 'POST', body: fd });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      return (data && data.text) ? String(data.text).trim() : '';
+    }
+    function stopVoiceDictation(cancel) {
+      if (!_dictActive && !_dictMR) return;
+      const mr = _dictMR;
+      _dictMR = null;
+      const st = document.getElementById('dictStatusTxt');
+      if (cancel) {
+        _dictChunks = [];
+        if (mr && mr.state !== 'inactive') { try { mr.onstop = null; mr.stop(); } catch (e) {} }
+        _cleanupDictUI();
         const inp = document.getElementById('userInput');
         if (inp) { inp.value = _dictBaseText; updateComposerButtons(); }
+        return;
+      }
+      if (st) st.textContent = 'Transcribing...';
+      if (_dictRaf) { cancelAnimationFrame(_dictRaf); _dictRaf = 0; }
+      if (mr && mr.state !== 'inactive') {
+        mr.onstop = async () => {
+          const blob = new Blob(_dictChunks, { type: mr.mimeType || 'audio/webm' });
+          _dictChunks = [];
+          try {
+            const txt = await _transcribeWithWhisper(blob);
+            const inp = document.getElementById('userInput');
+            if (inp && txt) {
+              inp.value = [_dictBaseText, txt].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+              updateComposerButtons();
+            } else if (!txt) {
+              showToast('Could not catch speech - try speaking louder.');
+            }
+          } catch (err) {
+            showToast('Voice server busy or waking up (wait 30s & retry).');
+          } finally {
+            _cleanupDictUI();
+          }
+        };
+        try { mr.stop(); } catch (e) { _cleanupDictUI(); }
+      } else {
+        _cleanupDictUI();
       }
     }
     async function startVoiceDictation() {
       if (_dictActive) { stopVoiceDictation(false); return; }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('Voice typing is not supported in this browser (try Chrome/Edge).');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone not supported in this browser.');
         return;
       }
       const inp = document.getElementById('userInput');
       _dictBaseText = inp ? inp.value.trim() : '';
-      const wrap = _ensureDictWaveUI();
-      if (wrap) wrap.classList.add('active');
-      const lb = document.getElementById('dictLangBtn');
-      if (lb) lb.textContent = (_dictLangMode === 'bn-IN') ? 'BN' : 'EN';
+      const pill = document.querySelector('.composer-pill');
+      const row = _ensureDictRow();
+      if (!pill || !row) return;
+      pill.classList.add('dictating');
+      if (!_dictBaseText) pill.classList.add('empty-dict');
+      else pill.classList.remove('empty-dict');
+      row.classList.add('active');
       const btn = document.getElementById('micBtn');
       if (btn) btn.classList.add('recording');
       _dictActive = true;
+      _dictChunks = [];
+      _dictWaveHist = [];
 
       try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          _dictStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const AC = window.AudioContext || window.webkitAudioContext;
-          _dictCtx = new AC();
-          const src = _dictCtx.createMediaStreamSource(_dictStream);
-          const analyser = _dictCtx.createAnalyser();
-          analyser.fftSize = 64;
-          src.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
-          const barEls = document.querySelectorAll('#dictWaveBars .dict-wave-bar');
-          const draw = () => {
-            if (!_dictActive) return;
-            analyser.getByteFrequencyData(data);
-            barEls.forEach((el, i) => {
-              const v = data[i % data.length] || 0;
-              const h = Math.max(3, Math.min(20, Math.round((v / 255) * 20) + 2));
-              el.style.height = h + 'px';
-            });
-            _dictRaf = requestAnimationFrame(draw);
-          };
-          draw();
-        }
+        _dictStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        showToast('Microphone permission denied.');
+        _cleanupDictUI();
+        return;
+      }
+
+      // Scrolling right-to-left canvas waveform (exact Video 2 style)
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        _dictCtx = new AC();
+        const src = _dictCtx.createMediaStreamSource(_dictStream);
+        const analyser = _dictCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        const cvs = document.getElementById('dictWaveCanvas');
+        const ctx = cvs ? cvs.getContext('2d') : null;
+        let lastPush = 0;
+        const draw = (ts) => {
+          if (!_dictActive || !cvs || !ctx) return;
+          const rect = cvs.getBoundingClientRect();
+          const w = Math.max(200, Math.round(rect.width));
+          if (cvs.width !== w) cvs.width = w;
+          const h = cvs.height;
+          if (!lastPush || ts - lastPush >= 48) {
+            lastPush = ts;
+            analyser.getByteTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i++) {
+              const d = (buf[i] - 128) / 128;
+              sum += d * d;
+            }
+            const rms = Math.sqrt(sum / buf.length);
+            const barH = Math.max(2, Math.min(h - 6, Math.round(rms * 140)));
+            _dictWaveHist.push(barH);
+            const maxBars = Math.floor(w / 5);
+            if (_dictWaveHist.length > maxBars) _dictWaveHist.shift();
+          }
+          ctx.clearRect(0, 0, w, h);
+          const mid = h / 2;
+          const step = 5;
+          const total = _dictWaveHist.length;
+          const startX = w - total * step;
+          for (let i = 0; i < Math.floor(w / step); i++) {
+            const x = i * step + 1;
+            const histIdx = i - Math.floor(startX / step);
+            const bh = (histIdx >= 0 && histIdx < total) ? _dictWaveHist[histIdx] : 2;
+            ctx.fillStyle = bh <= 3 ? '#cbd5e1' : '#334155';
+            ctx.fillRect(x, mid - bh / 2, 2, bh);
+          }
+          _dictRaf = requestAnimationFrame(draw);
+        };
+        _dictRaf = requestAnimationFrame(draw);
       } catch (e) {}
 
-      const rec = new SR();
-      _dictRec = rec;
-      rec.lang = _dictLangMode;
-      rec.continuous = true;
-      rec.interimResults = true;
-      let finalChunk = '';
-      showToast('Listening (' + _dictLangMode + ')... speak now');
-      rec.onresult = ev => {
-        let interim = '';
-        for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          const t = ev.results[i][0].transcript;
-          if (ev.results[i].isFinal) finalChunk += (finalChunk ? ' ' : '') + t;
-          else interim += t;
-        }
-        if (inp) {
-          const combined = [_dictBaseText, finalChunk, interim].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-          inp.value = combined;
-          updateComposerButtons();
-        }
-      };
-      rec.onerror = () => { showToast('Could not hear voice - check mic permission.'); stopVoiceDictation(false); };
-      rec.onend = () => { if (_dictActive) stopVoiceDictation(false); };
-      try { rec.start(); } catch (e) { stopVoiceDictation(false); }
+      // Record real audio for Groq Whisper auto-language transcription
+      try {
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+        _dictMR = mime ? new MediaRecorder(_dictStream, { mimeType: mime }) : new MediaRecorder(_dictStream);
+        _dictMR.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) _dictChunks.push(ev.data); };
+        _dictMR.start(250);
+      } catch (e) {
+        showToast('Audio recording failed in this browser.');
+        _cleanupDictUI();
+      }
     }
 
     // Inline Live Voice Conversation (NO modal — stays right in the chat screen!)
