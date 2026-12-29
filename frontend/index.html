@@ -5975,6 +5975,13 @@
         return;
       }
       clearPhoneErr(prefix);
+      if (prefix === 'li' && !findAccountByPhone(phoneInp)) {
+        const msg = 'No verified account found for this phone number. Please create an account first.';
+        if (errEl) { errEl.textContent = msg; errEl.classList.add('show'); }
+        document.getElementById(prefix + 'OtpBanner').classList.remove('show');
+        showToast(msg);
+        return;
+      }
       const code = String(Math.floor(100000 + Math.random() * 900000));
       demoOtp[prefix] = code;
       document.getElementById(prefix + 'OtpCode').textContent = code;
@@ -6324,47 +6331,110 @@
       }
     }
 
+    /* ===== STRICT REGISTERED-ACCOUNT AUTH GUARD ===== */
+    const YPAI_ACCOUNTS_KEY = 'ypai_registered_accounts_v1';
+    function normEmail(e) { return String(e || '').trim().toLowerCase(); }
+    function normPhone(p) { return String(p || '').replace(/\D/g, ''); }
+    function getRegisteredAccounts() {
+      try {
+        const list = JSON.parse(localStorage.getItem(YPAI_ACCOUNTS_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+    function saveRegisteredAccount(acc) {
+      const list = getRegisteredAccounts();
+      const eKey = normEmail(acc.email);
+      const pKey = normPhone(acc.phone);
+      const idx = list.findIndex(a => (eKey && normEmail(a.email) === eKey) || (pKey && normPhone(a.phone) === pKey));
+      if (idx >= 0) list[idx] = { ...list[idx], ...acc, verified: true };
+      else list.push({ ...acc, verified: true, createdAt: Date.now() });
+      try { localStorage.setItem(YPAI_ACCOUNTS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function findAccountByEmail(email) {
+      const eKey = normEmail(email);
+      if (!eKey) return null;
+      return getRegisteredAccounts().find(a => a.verified && normEmail(a.email) === eKey) || null;
+    }
+    function findAccountByPhone(phone) {
+      const pKey = normPhone(phone);
+      if (!pKey) return null;
+      return getRegisteredAccounts().find(a => a.verified && normPhone(a.phone) === pKey) || null;
+    }
+
     function completeEmailLogin() {
       const email = document.getElementById('liEmail').value.trim();
       const pass = document.getElementById('liPass').value;
       clearErr('liPwErr');
       if (!email) {
-        showErr('liPwErr', 'Please enter your Email address.');
+        showErr('liPwErr', 'Please enter your registered Email address.');
         return;
       }
-      if (state.password && pass !== state.password) {
-        showErr('liPwErr', 'Please check your password. (Or use Forgot Password?)');
-        showToast('Wrong password — please check your password.');
+      const acc = findAccountByEmail(email);
+      if (!acc) {
+        const msg = 'No verified account found for this Email. Please Create Account first.';
+        showErr('liPwErr', msg);
+        showToast(msg);
         return;
       }
-      if (!state.password && !pass) {
-        showErr('liPwErr', 'Please enter your password.');
+      if (!pass || pass !== acc.password) {
+        showErr('liPwErr', 'Wrong password - please check your password. (Or use Forgot Password?)');
+        showToast('Wrong password - please check your password.');
         return;
       }
-      state.email = email;
+      state.name = acc.name || state.name;
+      state.email = acc.email;
+      state.phone = acc.phone || state.phone;
+      state.password = acc.password;
+      state.country = acc.country || state.country;
+      state.lang = acc.lang || state.lang;
+      state.partnerName = acc.partnerName || state.partnerName;
       state.isLoggedIn = true;
+      saveRegisteredAccount({
+        name: state.name,
+        email: state.email,
+        phone: state.phone,
+        password: state.password,
+        country: state.country,
+        lang: state.lang,
+        partnerName: state.partnerName
+      });
       persistState();
-      enterDashboard('Logged in with Email — session saved!');
+      enterDashboard('Logged in with verified Email - session saved!');
     }
 
     function completePhoneLogin() {
       const phone = document.getElementById('liPhone').value.trim();
       const entered = document.getElementById('liOtp').value.trim();
+      clearErr('liOtpErr');
       if (!phone) {
+        showErr('liOtpErr', 'Please enter your registered Phone number.');
         showToast('Please enter your registered Phone number.');
         return;
       }
+      const acc = findAccountByPhone(phone);
+      if (!acc) {
+        const msg = 'No verified account found for this Phone number. Please Create Account first.';
+        showErr('liOtpErr', msg);
+        showToast(msg);
+        return;
+      }
       if (!entered) {
+        showErr('liOtpErr', 'Please send & enter the 6-digit OTP.');
         showToast('Please send & enter the 6-digit OTP.');
         return;
       }
       if (!demoOtp.li || entered !== demoOtp.li) {
         showErr('liOtpErr', 'Give right OTP / Check your OTP.');
-        showToast('Wrong OTP — please check your OTP.');
+        showToast('Wrong OTP - please check your OTP.');
         return;
       }
-      clearErr('liOtpErr');
-      state.phone = phone;
+      state.name = acc.name || state.name;
+      state.email = acc.email || state.email;
+      state.phone = acc.phone;
+      state.password = acc.password || state.password;
+      state.country = acc.country || state.country;
+      state.lang = acc.lang || state.lang;
+      state.partnerName = acc.partnerName || state.partnerName;
       state.isLoggedIn = true;
       persistState();
       enterDashboard('OTP verified! Logged in & session saved.');
@@ -7850,7 +7920,7 @@
     }
 
     function toggleAttachMenu() {
-      document.getElementById('attachMenu').classList.toggle('show');
+      document.getElementById('attachMenu')?.classList.toggle('show');
     }
     function closeAttachMenu() {
       const m = document.getElementById('attachMenu');
@@ -8207,7 +8277,7 @@
       }
       state.quotaLeft--;
       persistState();
-      document.getElementById('quotaPill').textContent = `Image: ${state.quotaLeft}/30`;
+      const qpEl = document.getElementById('quotaPill'); if (qpEl) qpEl.textContent = `Image: ${state.quotaLeft}/30`;
       const qlEl = document.getElementById('quotaLeft'); if (qlEl) qlEl.textContent = `${state.quotaLeft} left`;
       addMsg('ai', t('quotaMsg').replace('{left}', state.quotaLeft).replace('{kind}', kind));
     }
@@ -8216,27 +8286,27 @@
       if (bgTimer) clearInterval(bgTimer);
       let left = 10;
       const steps = ['Step 1/4: Script...', 'Step 2/4: Storyboard...', 'Step 3/4: Voiceover...', 'Step 4/4: Rendering...'];
-      document.getElementById('jobTag').textContent = 'Running';
+      const jtRun = document.getElementById('jobTag'); if (jtRun) jtRun.textContent = 'Running';
       bgTimer = setInterval(() => {
         if (left <= 0) {
           clearInterval(bgTimer);
-          document.getElementById('jobFill').style.width = '100%';
-          document.getElementById('jobTimer').textContent = 'Done ✓';
-          document.getElementById('jobStep').textContent = 'Saved to Cloud Storage!';
-          document.getElementById('jobTag').textContent = 'Completed';
+          const jfEnd = document.getElementById('jobFill'); if (jfEnd) jfEnd.style.width = '100%';
+          const jtmEnd = document.getElementById('jobTimer'); if (jtmEnd) jtmEnd.textContent = 'Done ✓';
+          const jsEnd = document.getElementById('jobStep'); if (jsEnd) jsEnd.textContent = 'Saved to Cloud Storage!';
+          const jtEnd = document.getElementById('jobTag'); if (jtEnd) jtEnd.textContent = 'Completed';
           showToast('🔔 Notification: Your anime video is ready!');
           return;
         }
-        document.getElementById('jobFill').style.width = Math.round(((10 - left) / 10) * 100) + '%';
-        document.getElementById('jobTimer').textContent = '00:' + String(left).padStart(2, '0');
-        document.getElementById('jobStep').textContent = steps[Math.min(3, Math.floor(((10 - left) / 10) * 4))];
+        const jfCur = document.getElementById('jobFill'); if (jfCur) jfCur.style.width = Math.round(((10 - left) / 10) * 100) + '%';
+        const jtmCur = document.getElementById('jobTimer'); if (jtmCur) jtmCur.textContent = '00:' + String(left).padStart(2, '0');
+        const jsCur = document.getElementById('jobStep'); if (jsCur) jsCur.textContent = steps[Math.min(3, Math.floor(((10 - left) / 10) * 4))];
         left--;
       }, 1000);
     }
 
     function makeSticker() {
-      const txt = document.getElementById('stickerInp').value.trim() || 'Partner OP!';
-      document.getElementById('stickerBox').innerHTML = `
+      const stInp = document.getElementById('stickerInp'); const txt = (stInp ? stInp.value.trim() : '') || 'Partner OP!';
+      const stBox = document.getElementById('stickerBox'); if (!stBox) return; stBox.innerHTML = `
         <svg viewBox="0 0 220 84" width="220" height="84" xmlns="http://www.w3.org/2000/svg" style="margin:auto;display:block;">
           <rect x="6" y="6" width="208" height="72" rx="20" fill="#2563eb" stroke="#fbbf24" stroke-width="5"/>
           <text x="110" y="50" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">${txt.replace(/[<>&]/g,'')}</text>
@@ -9008,7 +9078,7 @@
     }
     function flSendToChat(text) {
       closeModal('futureLabModal');
-      const inp = document.getElementById('msgInp') || document.querySelector('textarea');
+      const inp = document.getElementById('userInput') || document.getElementById('msgInp');
       if (inp) {
         inp.value = text;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
