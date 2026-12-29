@@ -2310,6 +2310,25 @@
     border-radius: 999px;
   }
 </style>
+
+<style id="ypaiExactSendVoiceToggle">
+  body #t_send_btn,
+  body .btn-send-mini#t_send_btn {
+    display: none !important;
+  }
+  body #liveVoiceBtn,
+  body .btn-live-blue#liveVoiceBtn {
+    display: inline-flex !important;
+  }
+  body[data-ypai-has-text="1"] #t_send_btn,
+  body[data-ypai-has-text="1"] .btn-send-mini#t_send_btn {
+    display: inline-flex !important;
+  }
+  body[data-ypai-has-text="1"] #liveVoiceBtn,
+  body[data-ypai-has-text="1"] .btn-live-blue#liveVoiceBtn {
+    display: none !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -3204,6 +3223,54 @@
     document.addEventListener('DOMContentLoaded', bindAutoGrow);
   } else {
     bindAutoGrow();
+  }
+})();
+</script>
+
+<script id="ypaiExactSendVoiceToggleJs">
+(function() {
+  function syncButtons() {
+    var el = document.getElementById('userInput');
+    var hasText = false;
+    if (el && (el.value || '').trim().length > 0) hasText = true;
+    try {
+      if (typeof pendingAttachments !== 'undefined' && Array.isArray(pendingAttachments) && pendingAttachments.length > 0) {
+        hasText = true;
+      }
+    } catch (e) {}
+
+    document.body.setAttribute('data-ypai-has-text', hasText ? '1' : '0');
+
+    var sb = document.getElementById('t_send_btn');
+    var lv = document.getElementById('liveVoiceBtn');
+    if (sb) {
+      sb.classList.toggle('show', hasText);
+      sb.style.setProperty('display', hasText ? 'inline-flex' : 'none', 'important');
+    }
+    if (lv) {
+      lv.style.setProperty('display', hasText ? 'none' : 'inline-flex', 'important');
+    }
+  }
+
+  window.ypaiSyncSendVoice = syncButtons;
+
+  function init() {
+    syncButtons();
+    var el = document.getElementById('userInput');
+    if (el) {
+      ['input', 'change', 'keyup', 'cut', 'paste'].forEach(function(ev) {
+        el.addEventListener(ev, function() {
+          requestAnimationFrame(syncButtons);
+        });
+      });
+    }
+    setInterval(syncButtons, 120);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
 </script>
