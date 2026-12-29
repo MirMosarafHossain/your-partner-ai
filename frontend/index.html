@@ -2408,6 +2408,149 @@
     background: transparent !important;
   }
 </style>
+
+<style id="ypaiChatGPTFullLayout">
+  /* ===== 1. 3D SPHERES: ONLY ON FRONT LOGIN / CREATE ACCOUNT PAGE ===== */
+  body:has(#view-auth.active) .bg-3d-stage,
+  body.ypai-view-auth .bg-3d-stage,
+  body:has(#view-auth.active) #bgSpheresCanvas,
+  body:has(#view-auth.active) #bgGlow1,
+  body:has(#view-auth.active) #bgGlow2 {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  body:has(#view-dashboard.active) .bg-3d-stage,
+  body:has(#view-dashboard.active) #bgSpheresCanvas,
+  body:has(#view-dashboard.active) #bgGlow1,
+  body:has(#view-dashboard.active) #bgGlow2,
+  body.ypai-view-dashboard .bg-3d-stage,
+  body.ypai-view-dashboard #bgSpheresCanvas,
+  body.ypai-view-dashboard #bgGlow1,
+  body.ypai-view-dashboard #bgGlow2 {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* ===== 2. CHATGPT-STYLE FULL-VIEWPORT CLEAN BODY LAYOUT ===== */
+  body:has(#view-dashboard.active),
+  body.ypai-view-dashboard {
+    background-color: #ffffff !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+  }
+
+  #view-dashboard.active .dash-wrap {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  #view-dashboard.active .workspace {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  #view-dashboard.active .chat-panel {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-height: calc(100vh - 64px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Minimal floating top bar with Best Friend + Wallpaper */
+  #view-dashboard.active .chat-head {
+    background: rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+    padding: 10px 18px !important;
+    justify-content: flex-end !important;
+    border-radius: 0 !important;
+  }
+  #chatModeTitle,
+  #t_soft_priority,
+  #modelRouterChip {
+    display: none !important;
+  }
+
+  /* Centered ChatGPT reading column */
+  #view-dashboard.active .chat-messages,
+  #view-dashboard.active #chatBox {
+    width: 100% !important;
+    max-width: 780px !important;
+    margin: 0 auto !important;
+    padding: 28px 20px 24px 20px !important;
+    background: transparent !important;
+    box-sizing: border-box !important;
+    flex: 1 1 auto !important;
+  }
+
+  /* Centered floating composer area at bottom */
+  #view-dashboard.active .qp-bar,
+  #view-dashboard.active .composer-wrap,
+  #view-dashboard.active .composer-dock {
+    width: 100% !important;
+    max-width: 780px !important;
+    margin: 0 auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-dashboard.active div:has(> #userInput) {
+    max-width: 780px !important;
+    margin: 0 auto 14px auto !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 26px !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  /* Clean slim right mode rail: keep all icons intact! */
+  #view-dashboard.active .right-modes,
+  #view-dashboard.active .mode-rail {
+    background: rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    border-left: 1px solid rgba(15, 23, 42, 0.07) !important;
+    box-shadow: none !important;
+  }
+
+  /* Clean pill buttons for Best Friend & Wallpaper */
+  #moodQuick,
+  #view-dashboard.active .chat-head .btn-sec {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 999px !important;
+    padding: 5px 12px !important;
+    font-size: 0.78rem !important;
+    color: #0f172a !important;
+  }
+  #view-dashboard.active .chat-head .btn-sec:hover {
+    background: #f1f5f9 !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
