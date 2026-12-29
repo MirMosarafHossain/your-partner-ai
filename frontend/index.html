@@ -2330,6 +2330,73 @@
     display: none !important;
   }
 </style>
+
+<style id="ypaiLoginOnly3DStyle">
+  /* FRONT LOGIN/SIGNUP PAGE: Keep 3D Glass Spheres animation ON */
+  body:not(.ypai-on-dashboard) .bg-3d-stage {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body:not(.ypai-on-dashboard) #bgSpheresCanvas,
+  body:not(.ypai-on-dashboard) #bgGlow1,
+  body:not(.ypai-on-dashboard) #bgGlow2 {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  /* SECOND PAGE (DASHBOARD / CHAT): Turn OFF 3D spheres & mode-color glow */
+  body.ypai-on-dashboard .bg-3d-stage,
+  body.ypai-on-dashboard #bgSpheresCanvas,
+  body.ypai-on-dashboard #bgGlow1,
+  body.ypai-on-dashboard #bgGlow2 {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Full-screen wallpaper cleanly covers the second page */
+  html, body.ypai-on-dashboard {
+    background-color: #ffffff !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+  }
+  body.ypai-on-dashboard .chat-panel,
+  body.ypai-on-dashboard .chat-messages,
+  body.ypai-on-dashboard .dash-wrap,
+  body.ypai-on-dashboard .workspace {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Clean minimal header on second page: hide Exam Mode / Soft Priority / Auto Router */
+  #chatModeTitle,
+  #t_soft_priority,
+  #modelRouterChip {
+    display: none !important;
+  }
+  .chat-head {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+    justify-content: flex-end !important;
+  }
+  #moodQuick {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 999px !important;
+    padding: 5px 12px !important;
+    font-size: 0.78rem !important;
+  }
+  .qp-bar {
+    background: transparent !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -3274,6 +3341,26 @@
   } else {
     init();
   }
+})();
+</script>
+
+<script id="ypaiLoginOnly3DScript">
+(function() {
+  function sync3DState() {
+    var dash = document.querySelector('.dash-wrap');
+    var inDash = false;
+    if (dash) {
+      var st = window.getComputedStyle(dash);
+      inDash = (st.display !== 'none' && st.visibility !== 'hidden' && dash.offsetParent !== null);
+    }
+    document.body.classList.toggle('ypai-on-dashboard', inDash);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sync3DState);
+  } else {
+    sync3DState();
+  }
+  setInterval(sync3DState, 180);
 })();
 </script>
 </body></html></textarea>
