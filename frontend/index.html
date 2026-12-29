@@ -2331,49 +2331,60 @@
   }
 </style>
 
+
 <style id="ypaiLoginOnly3DStyle">
-  /* FRONT LOGIN/SIGNUP PAGE: Keep 3D Glass Spheres animation ON */
-  body:not(.ypai-on-dashboard) .bg-3d-stage {
+  /* FRONT LOGIN / SIGNUP PAGE (#view-auth.active): Keep 3D Spheres ON */
+  body:has(#view-auth.active) .bg-3d-stage,
+  body.ypai-view-auth .bg-3d-stage {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
   }
-  body:not(.ypai-on-dashboard) #bgSpheresCanvas,
-  body:not(.ypai-on-dashboard) #bgGlow1,
-  body:not(.ypai-on-dashboard) #bgGlow2 {
+  body:has(#view-auth.active) #bgSpheresCanvas,
+  body:has(#view-auth.active) #bgGlow1,
+  body:has(#view-auth.active) #bgGlow2,
+  body.ypai-view-auth #bgSpheresCanvas,
+  body.ypai-view-auth #bgGlow1,
+  body.ypai-view-auth #bgGlow2 {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
   }
 
-  /* SECOND PAGE (DASHBOARD / CHAT): Turn OFF 3D spheres & mode-color glow */
-  body.ypai-on-dashboard .bg-3d-stage,
-  body.ypai-on-dashboard #bgSpheresCanvas,
-  body.ypai-on-dashboard #bgGlow1,
-  body.ypai-on-dashboard #bgGlow2 {
+  /* SECOND PAGE (#view-dashboard.active): Turn OFF 3D Spheres & mode glow completely */
+  body:has(#view-dashboard.active) .bg-3d-stage,
+  body:has(#view-dashboard.active) #bgSpheresCanvas,
+  body:has(#view-dashboard.active) #bgGlow1,
+  body:has(#view-dashboard.active) #bgGlow2,
+  body.ypai-view-dashboard .bg-3d-stage,
+  body.ypai-view-dashboard #bgSpheresCanvas,
+  body.ypai-view-dashboard #bgGlow1,
+  body.ypai-view-dashboard #bgGlow2 {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
   }
 
-  /* Full-screen wallpaper cleanly covers the second page */
-  html, body.ypai-on-dashboard {
+  /* Clean white or custom full-screen wallpaper on second page */
+  body:has(#view-dashboard.active),
+  body.ypai-view-dashboard {
     background-color: #ffffff !important;
     background-size: cover !important;
     background-position: center !important;
     background-repeat: no-repeat !important;
     background-attachment: fixed !important;
   }
-  body.ypai-on-dashboard .chat-panel,
-  body.ypai-on-dashboard .chat-messages,
-  body.ypai-on-dashboard .dash-wrap,
-  body.ypai-on-dashboard .workspace {
+  #view-dashboard,
+  body.ypai-view-dashboard .dash-wrap,
+  body.ypai-view-dashboard .workspace,
+  body.ypai-view-dashboard .chat-panel,
+  body.ypai-view-dashboard .chat-messages {
     background: transparent !important;
     box-shadow: none !important;
   }
 
-  /* Clean minimal header on second page: hide Exam Mode / Soft Priority / Auto Router */
+  /* Clean minimal header */
   #chatModeTitle,
   #t_soft_priority,
   #modelRouterChip {
@@ -3344,23 +3355,27 @@
 })();
 </script>
 
+
 <script id="ypaiLoginOnly3DScript">
 (function() {
-  function sync3DState() {
-    var dash = document.querySelector('.dash-wrap');
-    var inDash = false;
-    if (dash) {
-      var st = window.getComputedStyle(dash);
-      inDash = (st.display !== 'none' && st.visibility !== 'hidden' && dash.offsetParent !== null);
+  function syncView() {
+    var auth = document.getElementById('view-auth');
+    var dash = document.getElementById('view-dashboard');
+    var inDash = !!(dash && dash.classList.contains('active'));
+    var inAuth = !!(auth && auth.classList.contains('active')) && !inDash;
+    document.body.classList.toggle('ypai-view-dashboard', inDash);
+    document.body.classList.toggle('ypai-view-auth', inAuth);
+    var stage = document.querySelector('.bg-3d-stage');
+    if (stage) {
+      stage.style.setProperty('display', inDash ? 'none' : 'block', 'important');
     }
-    document.body.classList.toggle('ypai-on-dashboard', inDash);
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', sync3DState);
+    document.addEventListener('DOMContentLoaded', syncView);
   } else {
-    sync3DState();
+    syncView();
   }
-  setInterval(sync3DState, 180);
+  setInterval(syncView, 100);
 })();
 </script>
 </body></html></textarea>
