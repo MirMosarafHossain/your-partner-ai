@@ -10512,6 +10512,26 @@
     if (state.isLoggedIn) {
       enterDashboard('');
     }
+
+    /* ===== LIVE BACKEND BRIDGE (Render FastAPI ? NO SECRET KEYS IN HTML) ===== */
+    window.YPAI_BACKEND_URL = 'https://your-partner-ai.onrender.com';
+    window.ypaiCheckHealth = async function () {
+      const r = await fetch(window.YPAI_BACKEND_URL + '/health');
+      return r.json();
+    };
+    window.ypaiLiveChat = async function (prompt, provider = 'auto') {
+      const jwt = localStorage.getItem('ypai_supabase_jwt') || '';
+      const r = await fetch(window.YPAI_BACKEND_URL + '/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(jwt ? { 'Authorization': 'Bearer ' + jwt } : {}),
+        },
+        body: JSON.stringify({ prompt, provider }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + (await r.text()));
+      return r.json();
+    };
   </script>
 </body>
 </html>
