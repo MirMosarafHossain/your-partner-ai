@@ -3521,6 +3521,65 @@
   setInterval(syncView, 100);
 })();
 </script>
+
+<script id="ypaiFullScreenWallpaperPatch">
+(function() {
+  function applyFullWp() {
+    var target = document.getElementById('view-dashboard');
+    var chatBox = document.getElementById('chatBox');
+    if (chatBox) {
+      chatBox.style.removeProperty('background-image');
+      chatBox.style.setProperty('background', 'transparent', 'important');
+    }
+    if (!target || typeof state === 'undefined') return;
+
+    var alpha = ((state.wpFade != null ? state.wpFade : 15) / 100).toFixed(2);
+    var overlay = 'linear-gradient(rgba(255,255,255,' + alpha + '), rgba(255,255,255,' + alpha + '))';
+
+    if (state.wpType === 'image' && state.wpValue) {
+      target.style.setProperty('background-color', '#ffffff', 'important');
+      target.style.setProperty('background-image', overlay + ', url("' + state.wpValue + '")', 'important');
+      target.style.setProperty('background-size', 'cover', 'important');
+      target.style.setProperty('background-position', 'center', 'important');
+      target.style.setProperty('background-repeat', 'no-repeat', 'important');
+      target.style.setProperty('background-attachment', 'fixed', 'important');
+    } else if (typeof WP_PRESETS !== 'undefined' && Array.isArray(WP_PRESETS)) {
+      var wp = null;
+      for (var i = 0; i < WP_PRESETS.length; i++) {
+        if (WP_PRESETS[i].id === state.wpValue) { wp = WP_PRESETS[i]; break; }
+      }
+      if (!wp) wp = WP_PRESETS[0];
+      if (!wp || wp.id === 'clean') {
+        target.style.setProperty('background-image', 'none', 'important');
+        target.style.setProperty('background-color', '#ffffff', 'important');
+      } else if (wp.id === 'doodle') {
+        target.style.setProperty('background-color', '#ffffff', 'important');
+        target.style.setProperty('background-image', overlay + ', ' + wp.css, 'important');
+        target.style.setProperty('background-size', '120px 120px', 'important');
+        target.style.setProperty('background-repeat', 'repeat', 'important');
+        target.style.setProperty('background-attachment', 'scroll', 'important');
+      } else {
+        target.style.setProperty('background-color', '#ffffff', 'important');
+        target.style.setProperty('background-image', wp.css, 'important');
+        target.style.setProperty('background-size', 'cover', 'important');
+        target.style.setProperty('background-position', 'center', 'important');
+        target.style.setProperty('background-repeat', 'no-repeat', 'important');
+        target.style.setProperty('background-attachment', 'fixed', 'important');
+      }
+    }
+  }
+
+  window.applyChatWallpaper = applyFullWp;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(applyFullWp, 50);
+    });
+  } else {
+    setTimeout(applyFullWp, 50);
+  }
+})();
+</script>
 </body></html></textarea>
         <iframe id="codePreviewFrame" sandbox="allow-scripts" style="width:100%;height:300px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;"></iframe>
       </div>
