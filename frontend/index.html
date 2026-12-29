@@ -2255,6 +2255,61 @@
     display: inline-flex !important;
   }
 </style>
+
+<style id="ypaiAutoGrowChatStyle">
+  .composer-box,
+  .composer-pill,
+  .input-row,
+  div:has(> #userInput) {
+    border-radius: 26px !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
+    box-sizing: border-box !important;
+    transition: border-radius 0.15s ease, padding 0.15s ease !important;
+  }
+
+  /* Multi-line state: text on top, controls cleanly on bottom row */
+  .ypai-composer-multi {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    padding: 12px 14px 10px 14px !important;
+    gap: 8px !important;
+  }
+  .ypai-composer-multi > #userInput {
+    order: -1 !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    margin: 0 0 6px 0 !important;
+    padding: 2px 4px !important;
+  }
+
+  #userInput {
+    box-sizing: border-box !important;
+    min-height: 24px !important;
+    max-height: 220px !important;
+    line-height: 1.55 !important;
+    font-size: 15px !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+    overflow-y: auto !important;
+    resize: none !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    color: #0f172a !important;
+    transition: height 0.08s ease !important;
+  }
+  #userInput::-webkit-scrollbar {
+    width: 6px;
+  }
+  #userInput::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.35);
+    border-radius: 999px;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -3083,7 +3138,76 @@
         <button type="button" class="cp-close" onclick="closeModal('codePreviewModal')" aria-label="Close">×</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <textarea id="codeEditorInp" style="width:100%;height:300px;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font-family:monospace;font-size:0.8rem;resize:none;box-sizing:border-box;"><!DOCTYPE html><html><body style="font-family:sans-serif;padding:18px;background:#f0f9ff;color:#0f172a;"><h2>Hello from Your Partner AI!</h2><p>Edit this HTML on the left and click <b>Run Preview</b>.</p><button onclick="alert('Works!')" style="padding:8px 16px;border:none;border-radius:999px;background:#1d4ed8;color:#fff;cursor:pointer;">Test Click</button></body></html></textarea>
+        <textarea id="codeEditorInp" style="width:100%;height:300px;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font-family:monospace;font-size:0.8rem;resize:none;box-sizing:border-box;"><!DOCTYPE html><html><body style="font-family:sans-serif;padding:18px;background:#f0f9ff;color:#0f172a;"><h2>Hello from Your Partner AI!</h2><p>Edit this HTML on the left and click <b>Run Preview</b>.</p><button onclick="alert('Works!')" style="padding:8px 16px;border:none;border-radius:999px;background:#1d4ed8;color:#fff;cursor:pointer;">Test Click</button>
+<script id="ypaiAutoGrowScript">
+(function() {
+  var lastVal = null;
+
+  function getComposerWrap(el) {
+    if (!el) return null;
+    return el.parentElement;
+  }
+
+  window.ypaiAutoGrow = function() {
+    var el = document.getElementById('userInput');
+    if (!el) return;
+    var val = el.value || '';
+
+    // Shrink first so deleting text collapses the box cleanly
+    el.style.height = 'auto';
+    var nextH = Math.min(Math.max(el.scrollHeight, 24), 220);
+    el.style.height = nextH + 'px';
+
+    var wrap = getComposerWrap(el);
+    if (wrap) {
+      var isMulti = val.indexOf('\n') !== -1 || el.scrollHeight > 42 || val.length > 55;
+      wrap.classList.toggle('ypai-composer-multi', isMulti && val.trim().length > 0);
+    }
+
+    if (typeof window.updateComposerButtons === 'function') {
+      try { window.updateComposerButtons(); } catch (e) {}
+    }
+    lastVal = val;
+  };
+
+  function bindAutoGrow() {
+    var el = document.getElementById('userInput');
+    if (!el || el.dataset.ypaiGrowBound === '1') return;
+    el.dataset.ypaiGrowBound = '1';
+
+    ['input', 'change', 'cut', 'paste', 'keyup'].forEach(function(evt) {
+      el.addEventListener(evt, function() {
+        requestAnimationFrame(window.ypaiAutoGrow);
+      });
+    });
+
+    el.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (typeof window.sendMsg === 'function') window.sendMsg();
+        setTimeout(window.ypaiAutoGrow, 30);
+      }
+    });
+
+    // Catch programmatic updates (e.g. Groq Whisper transcription filling #userInput)
+    setInterval(function() {
+      var cur = el.value || '';
+      if (cur !== lastVal) {
+        window.ypaiAutoGrow();
+      }
+    }, 150);
+
+    window.ypaiAutoGrow();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindAutoGrow);
+  } else {
+    bindAutoGrow();
+  }
+})();
+</script>
+</body></html></textarea>
         <iframe id="codePreviewFrame" sandbox="allow-scripts" style="width:100%;height:300px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;"></iframe>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
