@@ -2116,6 +2116,119 @@
   }
   .dict-v2-status.show { display: inline-block !important; }
 </style>
+<style id="ypaiComposerExactCss">
+  .composer-pill:not(.dictating-v2) {
+    background: #ffffff !important;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    border-radius: 28px !important;
+    padding: 8px 10px 8px 12px !important;
+    gap: 6px !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+  }
+  .composer-pill:not(.dictating-v2) .btn-plus {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+    font-size: 1.35rem !important;
+    font-weight: 400 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 50% !important;
+  }
+  .composer-pill:not(.dictating-v2) .btn-plus:hover {
+    background: #f3f4f6 !important;
+  }
+  .composer-pill:not(.dictating-v2) #userInput {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+    font-size: 0.96rem !important;
+    line-height: 1.45 !important;
+    padding: 6px 4px !important;
+    min-height: 24px !important;
+    max-height: 160px !important;
+    resize: none !important;
+    overflow-y: auto !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    flex: 1 1 200px !important;
+  }
+  .composer-pill:not(.dictating-v2) #userInput::placeholder {
+    color: #9ca3af !important;
+  }
+  .composer-pill:not(.dictating-v2) #thinkQuickBtn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #6b7280 !important;
+    font-weight: 500 !important;
+    font-size: 0.88rem !important;
+    padding: 6px 10px !important;
+    border-radius: 999px !important;
+    gap: 5px !important;
+  }
+  .composer-pill:not(.dictating-v2) #thinkQuickBtn:hover {
+    background: #f3f4f6 !important;
+    color: #374151 !important;
+  }
+  .composer-pill:not(.dictating-v2) #thinkQuickBtn.active {
+    background: #eff6ff !important;
+    color: #2563eb !important;
+  }
+  .composer-pill:not(.dictating-v2) #micBtn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #374151 !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 50% !important;
+  }
+  .composer-pill:not(.dictating-v2) #micBtn:hover {
+    background: #f3f4f6 !important;
+  }
+  .composer-pill:not(.dictating-v2) #t_send_btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0 !important;
+  }
+  .composer-pill:not(.dictating-v2) #t_send_btn[style*="display: none"],
+  .composer-pill:not(.dictating-v2) #t_send_btn[style*="display:none"] {
+    display: none !important;
+  }
+  .composer-pill:not(.dictating-v2) #t_send_btn:hover {
+    background: #1d4ed8 !important;
+  }
+  .composer-pill:not(.dictating-v2) #liveVoiceBtn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 50% !important;
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .composer-pill:not(.dictating-v2) #liveVoiceBtn:hover {
+    background: #1d4ed8 !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -2477,7 +2590,7 @@
               <textarea class="composer-input" id="userInput" rows="1" placeholder="Write anything in your language..." oninput="updateComposerButtons();autoGrowComposer(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
               <button type="button" class="btn-think-pill" id="thinkQuickBtn" onclick="toggleThinkTool()">🧠 Think</button>
               <button type="button" class="btn-mic-icon" id="micBtn" title="Speak to type" onclick="startVoiceDictation()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
-              <button type="button" class="btn-send-mini" id="t_send_btn" onclick="sendMsg()">Send</button>
+              <button type="button" class="btn-send-mini" id="t_send_btn" onclick="sendMsg()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
               <button type="button" class="btn-live-blue" id="liveVoiceBtn" title="Start Live Voice conversation" onclick="openLiveVoice()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="9" x2="5" y2="15"/><line x1="9.5" y1="5" x2="9.5" y2="19"/><line x1="14.5" y1="8" x2="14.5" y2="16"/><line x1="19" y1="10" x2="19" y2="14"/></svg></button>
             </div>
           </div>
