@@ -189,14 +189,47 @@ async def health():
     }
 
 
+async def _call_provider(prov: str, prompt: str, api_key: str) -> str:
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        if prov == "gemini":
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+            r = await client.post(
+                url,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+            )
+            r.raise_for_status()
+            data = r.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        if prov == "groq":
+            url = "https://api.groq.com/openai/v1/chat/completions"
+            r = await client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+        if prov == "openrouter":
+            url = "https://openrouter.ai/api/v1/chat/completions"
+            r = await client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "meta-llama/llama-3.3-70b-instruct:free",
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+    raise ValueError(f"Unknown provider: {prov}")
+
+
 @app.post("/api/chat")
 async def chat_proxy(body: ChatRequest, user: Dict[str, Any] = Depends(get_current_user)):
-    """
-    Production proxy endpoint:
-    - Auth verified via Supabase JWKS (`user_id` strictly from JWT `sub`)
-    - Enforce per-user quota in Supabase `usage` table before calling provider
-    - Honors HTTP 429 Retry-After & switches healthy fallback provider
-    """
     order: List[str] = (
         [body.provider] if body.provider in BREAKERS else ["gemini", "groq", "openrouter"]
     )
@@ -207,15 +240,24 @@ async def chat_proxy(body: ChatRequest, user: Dict[str, Any] = Depends(get_curre
         api_key = {"gemini": GEMINI_API_KEY, "groq": GROQ_API_KEY, "openrouter": OPENROUTER_API_KEY}[prov]
         if not api_key:
             continue
-        # Hook real provider HTTP call + exponential backoff with jitter here
-        await asyncio.sleep(random.uniform(0.01, 0.05))
-        br.record_success()
-        return {
-            "provider": prov,
-            "user_id": user["user_id"],
-            "ai_label": "AI-generated response",
-            "reply": f"[{prov}] Server-side proxy ready for production API call.",
-        }
+        try:
+            reply_text = await _call_provider(prov, body.prompt, api_key)
+            br.record_success()
+            return {
+                "provider": prov,
+                "user_id": user["user_id"],
+                "ai_label": "AI-generated response",
+                "reply": reply_text,
+            }
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 429:
+                br.record_failure()
+                continue
+            br.record_failure()
+            continue
+        except Exception:
+            br.record_failure()
+            continue
 
     raise HTTPException(
         status_code=429,
