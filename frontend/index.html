@@ -2754,6 +2754,39 @@
     font-weight: 600;
   }
 </style>
+
+<style id="ypaiMinimalFinalStyle">
+  /* 1. Remove Best Friend / Mood dropdown */
+  #moodQuick {
+    display: none !important;
+  }
+
+  /* 2. Remove right-side Modes rail completely */
+  #modeBar,
+  .mode-rail,
+  .right-modes,
+  .right-rail,
+  aside.mode-rail {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+  }
+
+  /* 3. Ensure full-screen wallpaper displays cleanly behind transparent UI */
+  #view-dashboard.active,
+  #view-dashboard.active .dash-wrap,
+  #view-dashboard.active .workspace,
+  #view-dashboard.active .chat-panel,
+  #view-dashboard.active #chatBox {
+    background-color: transparent !important;
+  }
+  #view-dashboard.active {
+    min-height: 100vh !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -3983,6 +4016,69 @@
     document.addEventListener('DOMContentLoaded', function() { setTimeout(hookLiveSend, 300); });
   } else {
     setTimeout(hookLiveSend, 300);
+  }
+})();
+</script>
+
+<script id="ypaiMinimalFinalJs">
+(function() {
+  function setBrandToYourPartnerAI() {
+    var hdr = document.querySelector('#hdrName, .brand-name, .hdr-title, header strong');
+    if (hdr && hdr.textContent.trim() !== 'Your Partner AI') {
+      hdr.textContent = 'Your Partner AI';
+    }
+    // Also catch exact "SIM" text node in header
+    var walker = document.createTreeWalker(document.querySelector('header') || document.body, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.trim() === 'SIM') {
+        n.nodeValue = n.nodeValue.replace('SIM', 'Your Partner AI');
+      }
+    }
+  }
+
+  function applyWpEverywhere() {
+    if (typeof state === 'undefined') return;
+    var dash = document.getElementById('view-dashboard');
+    var alpha = ((state.wpFade != null ? state.wpFade : 15) / 100).toFixed(2);
+    var overlay = 'linear-gradient(rgba(255,255,255,' + alpha + '), rgba(255,255,255,' + alpha + '))';
+    var targets = [dash, document.body];
+    targets.forEach(function(el) {
+      if (!el) return;
+      if (state.wpType === 'image' && state.wpValue) {
+        el.style.setProperty('background-image', overlay + ', url("' + state.wpValue + '")', 'important');
+        el.style.setProperty('background-size', 'cover', 'important');
+        el.style.setProperty('background-position', 'center', 'important');
+        el.style.setProperty('background-repeat', 'no-repeat', 'important');
+        el.style.setProperty('background-attachment', 'fixed', 'important');
+      } else if (typeof WP_PRESETS !== 'undefined' && Array.isArray(WP_PRESETS)) {
+        var wp = WP_PRESETS.find(function(x) { return x.id === state.wpValue; }) || WP_PRESETS[0];
+        if (!wp || wp.id === 'clean') {
+          el.style.setProperty('background-image', 'none', 'important');
+          el.style.setProperty('background-color', '#ffffff', 'important');
+        } else {
+          el.style.setProperty('background-image', wp.css, 'important');
+          el.style.setProperty('background-size', wp.id === 'doodle' ? '120px 120px' : 'cover', 'important');
+          el.style.setProperty('background-repeat', wp.id === 'doodle' ? 'repeat' : 'no-repeat', 'important');
+          el.style.setProperty('background-attachment', 'fixed', 'important');
+        }
+      }
+    });
+  }
+
+  window.applyChatWallpaper = applyWpEverywhere;
+
+  function init() {
+    setBrandToYourPartnerAI();
+    applyWpEverywhere();
+    setTimeout(setBrandToYourPartnerAI, 400);
+    setTimeout(applyWpEverywhere, 400);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
 </script>
