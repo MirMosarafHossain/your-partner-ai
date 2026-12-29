@@ -2229,6 +2229,32 @@
     background: #1d4ed8 !important;
   }
 </style>
+
+<style id="ypaiPlaceholderAndOrbFix">
+  .orb { display: none !important; }
+  #t_send_btn {
+    display: none !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: none !important;
+    font-size: 0 !important;
+    color: transparent !important;
+    background-color: #2563eb !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='12' y1='19' x2='12' y2='5'/%3E%3Cpolyline points='6 11 12 5 18 11'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 18px 18px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+  }
+  #t_send_btn.show {
+    display: inline-flex !important;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -2587,7 +2613,7 @@
                 <button type="button" class="plus-item" onclick="closePlusMenu();selectTool('timer', '⏱️ Focus Timer')"><span class="plus-ico">⏱️</span><span class="plus-txt"><strong>Focus Timer (25m)</strong><span>Pomodoro study &amp; work session</span></span></button>
               </div>
               <button type="button" class="btn-plus" title="Tools &amp; attachments" onclick="togglePlusMenu()">+</button>
-              <textarea class="composer-input" id="userInput" rows="1" placeholder="Write anything in your language..." oninput="updateComposerButtons();autoGrowComposer(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
+              <textarea class="composer-input" id="userInput" rows="1" placeholder="Ask Your Partner AI" oninput="updateComposerButtons();autoGrowComposer(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
               <button type="button" class="btn-think-pill" id="thinkQuickBtn" onclick="toggleThinkTool()">🧠 Think</button>
               <button type="button" class="btn-mic-icon" id="micBtn" title="Speak to type" onclick="startVoiceDictation()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
               <button type="button" class="btn-send-mini" id="t_send_btn" onclick="sendMsg()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
@@ -5220,7 +5246,7 @@
         settingsBtn: '⚙️ Settings',
         privacyText: '🛡️ Privacy Shield Active: Payment/UPI screen detected — screen share paused automatically!',
         softPriority: ' • Soft Priority (all topics open)',
-        chatPh: 'Write anything in your language...',
+        chatPh: 'Ask Your Partner AI',
         sendBtn: 'Send',
         w1Title: 'AI Image & 4K Studio',
         w1Desc: 'New photo, 4K restore & edits: 30/day. Coding, stickers & diagrams: Unlimited.',
@@ -5966,7 +5992,7 @@
       setTxt('t_privacy_text', t('privacyText'));
       setTxt('t_soft_priority', t('softPriority'));
       setPh('userInput', t('chatPh'));
-      setTxt('t_send_btn', t('sendBtn'));
+      /* keep arrow icon */
       setTxt('t_w1_title', t('w1Title'));
       setTxt('t_w1_desc', t('w1Desc'));
       setTxt('t_w2_title', t('w2Title'));
@@ -7925,7 +7951,10 @@
     }
     function updateComposerButtons() {
       const hasText = document.getElementById('userInput').value.trim().length > 0 || pendingAttachments.length > 0;
-      document.getElementById('t_send_btn').classList.toggle('show', hasText);
+      var sb = document.getElementById('t_send_btn');
+      var lv = document.getElementById('liveVoiceBtn');
+      if (sb) sb.classList.toggle('show', hasText);
+      if (lv) lv.style.display = hasText ? 'none' : 'inline-flex';
     }
 
     // Voice-to-text dictation in user's saved language
