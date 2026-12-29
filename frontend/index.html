@@ -7012,7 +7012,21 @@
           .p-meta{font-size:11px;font-weight:700;color:#475569;margin-bottom:5px;}
           .p-body{font-size:13px;line-height:1.55;}
           @media print{body{padding:10px;}}
-        </style></head><body>
+      
+    /* === LIVE DICTATION WAVEFORM & GENERATED IMAGE CARD === */
+    .dict-wave-wrap{display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;margin-right:4px;flex-shrink:0;}
+    .dict-wave-wrap.active{display:flex;}
+    .dict-wave-bars{display:flex;align-items:center;gap:2px;height:22px;width:96px;overflow:hidden;justify-content:center;}
+    .dict-wave-bar{width:2.5px;min-height:3px;height:3px;border-radius:99px;background:#2563eb;transition:height 0.06s ease;}
+    .dict-lang-pill{border:none;background:#e0e7ff;color:#1d4ed8;font-size:0.7rem;font-weight:700;padding:2px 6px;border-radius:99px;cursor:pointer;line-height:1.3;}
+    .dict-act-btn{border:none;width:22px;height:22px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;}
+    .dict-act-btn.ok{background:#2563eb;color:#fff;}
+    .dict-act-btn.cancel{background:#e2e8f0;color:#334155;}
+    .gen-img-card{margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;background:#f8fafc;max-width:420px;}
+    .gen-img-card img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover;background:#e2e8f0;}
+    .gen-img-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;font-size:0.78rem;color:#475569;border-top:1px solid #e2e8f0;background:#fff;}
+    .gen-img-actions a{color:#2563eb;font-weight:600;text-decoration:none;}
+  </style></head><body>
         <h1>Your Partner AI — ${title}</h1>
         <div class="sub">Exported on ${new Date().toLocaleString()}</div>
         ${rows}
@@ -7701,27 +7715,111 @@
       const map = { en:'en-IN', bn:'bn-IN', hi:'hi-IN', ta:'ta-IN', te:'te-IN', mr:'mr-IN', gu:'gu-IN', kn:'kn-IN', ml:'ml-IN', pa:'pa-IN', or:'or-IN', ur:'ur-PK', ru:'ru-RU', es:'es-ES', fr:'fr-FR', de:'de-DE', ar:'ar-SA', ja:'ja-JP', ko:'ko-KR', zh:'zh-CN' };
       return map[langCode] || 'en-IN';
     }
-    function startVoiceDictation() {
+    let _dictRec = null, _dictActive = false, _dictStream = null, _dictCtx = null, _dictRaf = 0, _dictLangMode = 'bn-IN', _dictBaseText = '';
+    function _ensureDictWaveUI() {
+      let wrap = document.getElementById('dictWaveWrap');
+      if (wrap) return wrap;
+      const mic = document.getElementById('micBtn');
+      if (!mic || !mic.parentNode) return null;
+      wrap = document.createElement('div');
+      wrap.id = 'dictWaveWrap';
+      wrap.className = 'dict-wave-wrap';
+      let bars = '';
+      for (let i = 0; i < 24; i++) bars += '<span class="dict-wave-bar"></span>';
+      wrap.innerHTML = `<button type="button" class="dict-lang-pill" id="dictLangBtn" title="Switch BN / EN" onclick="toggleDictLang()">BN</button><div class="dict-wave-bars" id="dictWaveBars">${bars}</div><button type="button" class="dict-act-btn cancel" title="Cancel" onclick="stopVoiceDictation(true)">x</button><button type="button" class="dict-act-btn ok" title="Done" onclick="stopVoiceDictation(false)">OK</button>`;
+      mic.parentNode.insertBefore(wrap, mic);
+      return wrap;
+    }
+    function toggleDictLang() {
+      _dictLangMode = (_dictLangMode === 'bn-IN') ? 'en-IN' : 'bn-IN';
+      const b = document.getElementById('dictLangBtn');
+      if (b) b.textContent = (_dictLangMode === 'bn-IN') ? 'BN' : 'EN';
+      showToast('Dictation language: ' + (_dictLangMode === 'bn-IN' ? 'Bangla (bn-IN)' : 'English (en-IN)'));
+      if (_dictActive) {
+        stopVoiceDictation(false);
+        setTimeout(() => startVoiceDictation(), 150);
+      }
+    }
+    function stopVoiceDictation(revertText) {
+      _dictActive = false;
+      if (_dictRaf) { cancelAnimationFrame(_dictRaf); _dictRaf = 0; }
+      if (_dictRec) { try { _dictRec.stop(); } catch (e) {} _dictRec = null; }
+      if (_dictStream) { _dictStream.getTracks().forEach(t => t.stop()); _dictStream = null; }
+      if (_dictCtx) { try { _dictCtx.close(); } catch (e) {} _dictCtx = null; }
+      const wrap = document.getElementById('dictWaveWrap');
+      if (wrap) wrap.classList.remove('active');
+      const btn = document.getElementById('micBtn');
+      if (btn) btn.classList.remove('recording');
+      if (revertText) {
+        const inp = document.getElementById('userInput');
+        if (inp) { inp.value = _dictBaseText; updateComposerButtons(); }
+      }
+    }
+    async function startVoiceDictation() {
+      if (_dictActive) { stopVoiceDictation(false); return; }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         showToast('Voice typing is not supported in this browser (try Chrome/Edge).');
         return;
       }
+      const inp = document.getElementById('userInput');
+      _dictBaseText = inp ? inp.value.trim() : '';
+      const wrap = _ensureDictWaveUI();
+      if (wrap) wrap.classList.add('active');
+      const lb = document.getElementById('dictLangBtn');
+      if (lb) lb.textContent = (_dictLangMode === 'bn-IN') ? 'BN' : 'EN';
       const btn = document.getElementById('micBtn');
+      if (btn) btn.classList.add('recording');
+      _dictActive = true;
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          _dictStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const AC = window.AudioContext || window.webkitAudioContext;
+          _dictCtx = new AC();
+          const src = _dictCtx.createMediaStreamSource(_dictStream);
+          const analyser = _dictCtx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          const data = new Uint8Array(analyser.frequencyBinCount);
+          const barEls = document.querySelectorAll('#dictWaveBars .dict-wave-bar');
+          const draw = () => {
+            if (!_dictActive) return;
+            analyser.getByteFrequencyData(data);
+            barEls.forEach((el, i) => {
+              const v = data[i % data.length] || 0;
+              const h = Math.max(3, Math.min(20, Math.round((v / 255) * 20) + 2));
+              el.style.height = h + 'px';
+            });
+            _dictRaf = requestAnimationFrame(draw);
+          };
+          draw();
+        }
+      } catch (e) {}
+
       const rec = new SR();
-      rec.lang = getBcp47(state.lang);
-      rec.interimResults = false;
-      btn.classList.add('recording');
-      showToast('🎙️ Listening in ' + (LANG_LABELS[state.lang] || 'your language') + '...');
+      _dictRec = rec;
+      rec.lang = _dictLangMode;
+      rec.continuous = true;
+      rec.interimResults = true;
+      let finalChunk = '';
+      showToast('Listening (' + _dictLangMode + ')... speak now');
       rec.onresult = ev => {
-        const txt = ev.results[0][0].transcript;
-        const inp = document.getElementById('userInput');
-        inp.value = (inp.value ? inp.value + ' ' : '') + txt;
-        updateComposerButtons();
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalChunk += (finalChunk ? ' ' : '') + t;
+          else interim += t;
+        }
+        if (inp) {
+          const combined = [_dictBaseText, finalChunk, interim].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+          inp.value = combined;
+          updateComposerButtons();
+        }
       };
-      rec.onerror = () => showToast('Could not hear voice — try again.');
-      rec.onend = () => btn.classList.remove('recording');
-      rec.start();
+      rec.onerror = () => { showToast('Could not hear voice - check mic permission.'); stopVoiceDictation(false); };
+      rec.onend = () => { if (_dictActive) stopVoiceDictation(false); };
+      try { rec.start(); } catch (e) { stopVoiceDictation(false); }
     }
 
     // Inline Live Voice Conversation (NO modal — stays right in the chat screen!)
@@ -8135,7 +8233,33 @@
       </div>`;
     }
 
-    function startJobCountdown(jobId, seconds, doneText) {
+    function renderGeneratedImage(jobId, promptText) {
+      const box = document.getElementById('imgp_' + jobId);
+      if (!box) return;
+      const clean = String(promptText || 'AI artwork').trim();
+      const safe = clean.replace(/[<>&"]/g, '');
+      const seed = Math.floor(Math.random() * 999999);
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(clean) + '?width=512&height=512&nologo=true&seed=' + seed;
+      box.innerHTML = `<div class="gen-img-card">
+        <img id="gimg_${jobId}" src="${url}" alt="${safe}" loading="lazy" />
+        <div class="gen-img-actions">
+          <span id="gimgst_${jobId}">Loading image...</span>
+          <a href="${url}" target="_blank" rel="noopener" download="your-partner-ai.png">Open / Download</a>
+        </div>
+      </div>`;
+      const img = document.getElementById('gimg_' + jobId);
+      const st = document.getElementById('gimgst_' + jobId);
+      if (img) {
+        img.onload = () => { if (st) st.textContent = 'Ready (512x512)'; };
+        img.onerror = () => {
+          if (st) st.textContent = 'Preview fallback (host unreachable)';
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="320" viewBox="0 0 512 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect width="512" height="320" rx="18" fill="url(#g)"/><text x="256" y="138" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="22" font-weight="700">Your Partner AI</text><text x="256" y="176" text-anchor="middle" fill="#e0f2fe" font-family="sans-serif" font-size="14">${safe.slice(0, 48)}</text><text x="256" y="210" text-anchor="middle" fill="#bae6fd" font-family="sans-serif" font-size="12">Click Open / Download to retry</text></svg>`;
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        };
+      }
+    }
+
+    function startJobCountdown(jobId, seconds, doneText, onDone) {
       let rem = seconds;
       const timer = setInterval(() => {
         rem--;
@@ -8149,9 +8273,10 @@
         if (rem <= 0) {
           clearInterval(timer);
           card.classList.add('done');
-          badge.textContent = '0:00 ✓';
-          if (lbl) lbl.innerHTML = `✅ ${doneText}`;
+          badge.textContent = '0:00 OK';
+          if (lbl) lbl.innerHTML = 'Done: ' + doneText;
           showToast(doneText);
+          if (typeof onDone === 'function') onDone();
         } else {
           badge.textContent = fmtCountdown(rem);
         }
@@ -8195,8 +8320,8 @@
             updateQuotaMenuHint();
             const jid = 'img_' + Date.now();
             const safePrompt = text.replace(/[<>&]/g,'');
-            reply = `<strong>[🖼️ Create Image]</strong><br>Generating image for: "<em>${safePrompt}</em>"` + buildJobTimerHtml(jid, 'Generating image...', 12);
-            setTimeout(() => startJobCountdown(jid, 12, 'Image generated & ready!'), 50);
+            reply = `<strong>[Image Generation]</strong><br>Generating image for: "<em>${safePrompt}</em>"` + buildJobTimerHtml(jid, 'Generating image...', 12) + `<div id="imgp_${jid}"></div>`;
+            setTimeout(() => { startJobCountdown(jid, 12, 'Image generated & ready!', () => renderGeneratedImage(jid, text)); }, 50);
           }
           clearTool();
         } else if (toolId === 'web') {
