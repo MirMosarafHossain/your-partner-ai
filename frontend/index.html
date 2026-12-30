@@ -2787,6 +2787,73 @@
     min-height: 100vh !important;
   }
 </style>
+
+<style id="ypaiPdfFeaturesStyle">
+  .ypai-partner-btn {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 999px !important;
+    padding: 5px 12px !important;
+    font-size: 0.78rem !important;
+    color: #0f172a !important;
+    cursor: pointer !important;
+  }
+  .ypai-partner-btn:hover {
+    background: #f1f5f9 !important;
+  }
+  #ypaiPartnerModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.38);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  #ypaiPartnerModal.open { display: flex; }
+  .ypai-pm-card {
+    width: 100%;
+    max-width: 400px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+  }
+  .ypai-pm-card h3 { margin: 0 0 12px 0; font-size: 1rem; }
+  .ypai-pm-card label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin: 10px 0 4px; }
+  .ypai-pm-card input, .ypai-pm-card select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .ypai-pm-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+  .ypai-pm-actions button {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ypai-pm-actions .ypai-save-btn {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+  }
+</style>
 </head>
 <body>
   <!-- ===== 3D ISOMETRIC ARCHITECTURE BACKGROUND ===== -->
@@ -4073,6 +4140,135 @@
     applyWpEverywhere();
     setTimeout(setBrandToYourPartnerAI, 400);
     setTimeout(applyWpEverywhere, 400);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+<script id="ypaiPdfFeaturesJs">
+(function() {
+  var NAME_KEY = 'ypai_partner_name';
+  var VOICE_KEY = 'ypai_tts_voice';
+
+  function getPartnerName() {
+    return localStorage.getItem(NAME_KEY) || 'Your Partner AI';
+  }
+
+  // Voice Scroll commands (English, Bengali, Hindi)
+  window.ypaiHandleVoiceScroll = function(text) {
+    var t = String(text || '').toLowerCase();
+    var box = document.getElementById('chatBox');
+    if (!box) return false;
+    if (/scroll down|go down|move down|niche jao|niche namao|neeche jao|নিচে|नीचे/.test(t)) {
+      box.scrollBy({ top: 380, behavior: 'smooth' });
+      return true;
+    }
+    if (/scroll up|go up|move up|upore jao|upar jao|উপরে|ऊपर/.test(t)) {
+      box.scrollBy({ top: -380, behavior: 'smooth' });
+      return true;
+    }
+    if (/go to bottom|scroll to bottom|ekdom niche|সবার নিচে/.test(t)) {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+      return true;
+    }
+    if (/go to top|scroll to top|ekdom upore|সবার উপরে/.test(t)) {
+      box.scrollTo({ top: 0, behavior: 'smooth' });
+      return true;
+    }
+    return false;
+  };
+
+  // Wake-word detector
+  window.ypaiCheckWakeWord = function(text) {
+    var name = getPartnerName().trim().toLowerCase();
+    if (!name) return false;
+    return String(text || '').toLowerCase().indexOf(name) !== -1;
+  };
+
+  // Built-in browser TTS reply helper
+  window.ypaiSpeakText = function(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(text));
+    var saved = localStorage.getItem(VOICE_KEY);
+    var voices = window.speechSynthesis.getVoices() || [];
+    if (saved) {
+      var found = voices.find(function(v) { return v.name === saved; });
+      if (found) u.voice = found;
+    }
+    window.speechSynthesis.speak(u);
+  };
+
+  function buildModal() {
+    if (document.getElementById('ypaiPartnerModal')) return;
+    var m = document.createElement('div');
+    m.id = 'ypaiPartnerModal';
+    m.innerHTML =
+      '<div class="ypai-pm-card">' +
+      '<h3>Partner Name &amp; Voice</h3>' +
+      '<label for="ypaiPnInput">Custom AI Partner Name (Wake Word)</label>' +
+      '<input id="ypaiPnInput" type="text" placeholder="e.g. Your Partner AI, Jarvis, Buddy" />' +
+      '<label for="ypaiVoiceSel">Built-in Browser Voice (TTS)</label>' +
+      '<select id="ypaiVoiceSel"></select>' +
+      '<div class="ypai-pm-actions">' +
+      '<button type="button" id="ypaiPmClose">Cancel</button>' +
+      '<button type="button" class="ypai-save-btn" id="ypaiPmSave">Save</button>' +
+      '</div></div>';
+    document.body.appendChild(m);
+
+    m.addEventListener('click', function(e) { if (e.target === m) m.classList.remove('open'); });
+    document.getElementById('ypaiPmClose').onclick = function() { m.classList.remove('open'); };
+    document.getElementById('ypaiPmSave').onclick = function() {
+      var nm = document.getElementById('ypaiPnInput').value.trim() || 'Your Partner AI';
+      var vc = document.getElementById('ypaiVoiceSel').value;
+      localStorage.setItem(NAME_KEY, nm);
+      if (vc) localStorage.setItem(VOICE_KEY, vc);
+      m.classList.remove('open');
+      if (typeof showToast === 'function') showToast('Saved: ' + nm);
+    };
+  }
+
+  function populateVoices() {
+    var sel = document.getElementById('ypaiVoiceSel');
+    if (!sel || !('speechSynthesis' in window)) return;
+    var saved = localStorage.getItem(VOICE_KEY) || '';
+    var voices = window.speechSynthesis.getVoices() || [];
+    sel.innerHTML = '<option value="">Default Auto Voice</option>' +
+      voices.map(function(v) {
+        return '<option value="' + v.name.replace(/"/g, '&quot;') + '"' +
+          (v.name === saved ? ' selected' : '') + '>' + v.name + ' (' + v.lang + ')</option>';
+      }).join('');
+  }
+
+  function injectHeaderBtn() {
+    var head = document.querySelector('#view-dashboard .chat-head > div:last-child');
+    if (!head || document.getElementById('ypaiPartnerBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ypaiPartnerBtn';
+    btn.className = 'ypai-partner-btn';
+    btn.textContent = 'Partner & Voice';
+    btn.onclick = function() {
+      buildModal();
+      document.getElementById('ypaiPnInput').value = getPartnerName();
+      populateVoices();
+      document.getElementById('ypaiPartnerModal').classList.add('open');
+    };
+    head.insertBefore(btn, head.firstChild);
+  }
+
+  function init() {
+    buildModal();
+    injectHeaderBtn();
+    setTimeout(injectHeaderBtn, 500);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
   }
 
   if (document.readyState === 'loading') {
